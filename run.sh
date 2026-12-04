@@ -10,6 +10,10 @@ if [ ! -e /dev/kvm ] && [ -z "${TF_VAR_domain_type:-}" ]; then
   export TF_VAR_domain_type=qemu TF_VAR_vcpu=2
 fi
 
+echo "==> base image"
+bash infra/fetch-image.sh
+export TF_VAR_base_volume_name="${TF_VAR_base_volume_name:-ubuntu-noble.qcow2}"
+
 echo "==> terraform"
 terraform -chdir=terraform init -input=false
 terraform -chdir=terraform apply -auto-approve -input=false

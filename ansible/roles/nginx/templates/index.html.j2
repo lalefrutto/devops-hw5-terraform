@@ -24,7 +24,7 @@
     <tr><th>IP</th><td>{{ ansible_default_ipv4.address | default(ansible_host) }}</td></tr>
     <tr><th>ОС</th><td>{{ ansible_distribution }} {{ ansible_distribution_version }}</td></tr>
     <tr><th>CPU / RAM</th><td>{{ ansible_processor_vcpus }} vCPU / {{ ansible_memtotal_mb }} МБ</td></tr>
-    <tr><th>Развёрнуто</th><td>{{ ansible_date_time.date }} {{ ansible_date_time.time }} UTC</td></tr>
+    <tr><th>Ядро</th><td>{{ ansible_kernel }}</td></tr>
   </table>
 </main>
 </body>

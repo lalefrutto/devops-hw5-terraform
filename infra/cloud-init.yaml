@@ -8,6 +8,18 @@ write_files:
       [Resolve]
       DNS=1.1.1.1#cloudflare-dns.com 8.8.8.8#dns.google
       DNSOverTLS=yes
+  # ...and do not use the DNS server from Hyper-V DHCP (it does not speak DNS-over-TLS)
+  - path: /etc/netplan/60-public-dns.yaml
+    permissions: "0600"
+    content: |
+      network:
+        version: 2
+        ethernets:
+          eth0:
+            dhcp4-overrides:
+              use-dns: false
+            nameservers:
+              addresses: [8.8.8.8, 8.8.4.4]
   # Terraform providers through the Yandex mirror (registry.terraform.io is not reachable directly)
   - path: /home/ubuntu/.terraformrc
     owner: ubuntu:ubuntu
@@ -36,6 +48,7 @@ packages:
   - socat
   - unzip
 runcmd:
+  - netplan apply
   - usermod -aG libvirt,kvm ubuntu
   - systemctl enable --now libvirtd
   # the default NAT network 192.168.122.0/24 for the guest VMs

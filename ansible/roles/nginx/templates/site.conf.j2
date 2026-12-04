@@ -1,0 +1,13 @@
+# Managed by Ansible - do not edit by hand
+server {
+    listen {{ site_port }} default_server;
+    listen [::]:{{ site_port }} default_server;
+    server_name _;
+
+    root {{ site_root }};
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+}

@@ -1,0 +1,5 @@
+---
+site_name: hw5
+site_port: 80
+site_root: /var/www/hw5
+site_title: "DevOps HW5: Terraform + Ansible"

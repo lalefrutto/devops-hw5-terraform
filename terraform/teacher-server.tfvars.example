@@ -1,0 +1,12 @@
+# The same manifest against the teacher's libvirt server.
+# 1) tunnel the remote libvirt socket to localhost:16509 (keep it open):
+#      ssh -N -L 16509:/var/run/libvirt/libvirt-sock -J jump@168.113.195.7 student@10.10.0.17
+# 2) cp teacher-server.tfvars.example teacher-server.tfvars
+#    terraform apply -var-file=teacher-server.tfvars
+# 3) Ansible reaches the VM through the same jump hosts (ssh_jump goes into the generated inventory)
+
+libvirt_uri         = "qemu+tcp://localhost:16509/system"
+base_volume_name    = "ubuntu-noble.qcow2" # image already uploaded to the server's pool
+ssh_jump            = "jump@168.113.195.7,student@10.10.0.17"
+ssh_public_key_path = "~/.ssh/id_ed25519.pub"
+vm_name             = "web-vm-lalefrutto"

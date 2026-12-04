@@ -1,0 +1,50 @@
+#cloud-config
+# Hypervisor VM for the homework: KVM/QEMU + libvirt, Ansible, mkisofs (used by the libvirt provider
+# to build cloud-init ISOs). Terraform itself is copied in by create-host.ps1.
+write_files:
+  # plain UDP DNS from VMs is lossy on this host (Hyper-V NAT + VPN client) -> DNS over TLS
+  - path: /etc/systemd/resolved.conf.d/dns-over-tls.conf
+    content: |
+      [Resolve]
+      DNS=1.1.1.1#cloudflare-dns.com 8.8.8.8#dns.google
+      DNSOverTLS=yes
+  # Terraform providers through the Yandex mirror (registry.terraform.io is not reachable directly)
+  - path: /home/ubuntu/.terraformrc
+    owner: ubuntu:ubuntu
+    defer: true
+    content: |
+      provider_installation {
+        network_mirror {
+          url     = "https://terraform-mirror.yandexcloud.net/"
+          include = ["registry.terraform.io/*/*"]
+        }
+        direct {
+          exclude = ["registry.terraform.io/*/*"]
+        }
+      }
+bootcmd:
+  - systemctl restart systemd-resolved || true
+package_update: true
+packages:
+  - qemu-system-x86 # "qemu-kvm" no longer exists in Ubuntu 24.04
+  - qemu-utils
+  - libvirt-daemon-system
+  - libvirt-clients
+  - virtinst
+  - genisoimage
+  - ansible
+  - socat
+  - unzip
+runcmd:
+  - usermod -aG libvirt,kvm ubuntu
+  - systemctl enable --now libvirtd
+  # the default NAT network 192.168.122.0/24 for the guest VMs
+  - virsh net-autostart default
+  - virsh net-start default || true
+  # storage pool "default" in /var/lib/libvirt/images
+  - virsh pool-define-as default dir --target /var/lib/libvirt/images || true
+  - virsh pool-autostart default
+  - virsh pool-start default || true
+  # Ubuntu's AppArmor profile blocks qemu from reading volumes created by the libvirt provider
+  - sed -i 's/^#\?security_driver.*/security_driver = "none"/' /etc/libvirt/qemu.conf
+  - systemctl restart libvirtd

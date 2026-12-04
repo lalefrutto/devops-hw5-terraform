@@ -1,0 +1,66 @@
+---
+- name: Install nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create site directory
+  ansible.builtin.file:
+    path: "{{ site_root }}"
+    state: directory
+    owner: www-data
+    group: www-data
+    mode: "0755"
+
+- name: Deploy HTML page
+  ansible.builtin.template:
+    src: index.html.j2
+    dest: "{{ site_root }}/index.html"
+    owner: www-data
+    group: www-data
+    mode: "0644"
+
+- name: Deploy nginx site config
+  ansible.builtin.template:
+    src: site.conf.j2
+    dest: "/etc/nginx/sites-available/{{ site_name }}.conf"
+    mode: "0644"
+  notify: Reload nginx
+
+- name: Enable the site
+  ansible.builtin.file:
+    src: "/etc/nginx/sites-available/{{ site_name }}.conf"
+    dest: "/etc/nginx/sites-enabled/{{ site_name }}.conf"
+    state: link
+  notify: Reload nginx
+
+- name: Disable the default site (it also listens on :80)
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Reload nginx
+
+- name: Ensure nginx is running and starts on boot
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true
+
+# handlers normally run at the end of the play; run them now so the check below sees the new config
+- name: Apply pending handlers
+  ansible.builtin.meta: flush_handlers
+
+- name: Check that the page is served
+  ansible.builtin.uri:
+    url: "http://localhost:{{ site_port }}/"
+    return_content: true
+  register: page
+  retries: 5
+  delay: 2
+  until: page.status == 200 and site_title in page.content
+
+- name: Show the URL
+  ansible.builtin.debug:
+    msg: "nginx is up: http://{{ ansible_host }}:{{ site_port }}/"
